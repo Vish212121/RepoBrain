@@ -79,6 +79,14 @@ class ReasoningAgent:
                 lines.append("\nWarnings: " + "; ".join(evidence.warnings))
             lines.append(f"\nEvidence: tool={evidence.tool_name}; snapshot_id={evidence.snapshot_id}")
             return "\n".join(lines)
+        if evidence.tool_name == "commit_detail":
+            first = evidence.rows[0]
+            count = first.get("file_count", len(evidence.rows))
+            scope = "files touched" if first.get("files_complete") else "files retrieved (inventory may be incomplete)"
+            lines = [f"Commit {first.get('commit_sha')}: {first.get('commit_subject')}", f"{count} {scope}."]
+            lines.extend(f"- {r.get('file_path')}: {r.get('change_status')}; +{r.get('additions')}/-{r.get('deletions')}; patch {'available' if r.get('patch_available') else 'unavailable'}" for r in evidence.rows)
+            lines.append(f"Open Commit Explorer for cited explanations and exact diffs. Evidence: tool={evidence.tool_name}; snapshot_id={evidence.snapshot_id}")
+            return "\n".join(lines)
         if evidence.tool_name == "suggest_reviewers":
             has_review_history = any(int(row.get("review_count") or 0) > 0 for row in evidence.rows)
             basis = "file-change and verified pull-request review history" if has_review_history else "authored file-change history"
@@ -210,7 +218,7 @@ class ReasoningAgent:
             return all(value.casefold() in normalized for value in contributors) and any(
                 value.casefold() in normalized for value in paths
             )
-        if evidence.tool_name in {"file_history", "file_change_detail", "commit_impact"}:
+        if evidence.tool_name in {"file_history", "file_change_detail", "commit_impact", "commit_detail"}:
             paths = {str(row.get("file_path")) for row in evidence.rows if row.get("file_path")}
             return any(value.casefold() in normalized for value in paths)
         if evidence.tool_name == "impact_analysis":

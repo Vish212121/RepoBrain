@@ -39,6 +39,61 @@ class GraphQueryTools:
         self.graph = graph or get_graph(self.settings)
         self.memory = MemoryRepository(self.graph, settings=self.settings)
 
+    def _analysis_store(self):
+        from app.analysis.store import AnalysisStore
+        return AnalysisStore(self.graph)
+
+    def commit_detail(self, commit_prefix: str, snapshot_id: str | None = None) -> EvidenceBundle:
+        resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
+        store = self._analysis_store()
+        try:
+            detail = store.commit(resolved_id, commit_prefix)
+        except KeyError as exc:
+            raise GraphQueryError(str(exc)) from exc
+        rows = [{"commit_sha": detail["sha"], "commit_subject": detail["subject"],
+                 "commit_message": detail["message"], "file_path": item["path"],
+                 "change_status": item["status"], "additions": item["additions"], "deletions": item["deletions"],
+                 "patch": item["patch"], "patch_available": item["patch_available"],
+                 "patch_truncated": item["patch_truncated"], "commit_url": detail["source_url"],
+                 "file_url": item["source_url"], "file_count": detail["file_count"],
+                 "files_complete": detail["files_complete"], "comparison": detail["comparison"]}
+                for item in detail["files"]]
+        return EvidenceBundle("commit_detail", "\n\n".join(step["query"] for step in store.read_steps),
+                              {"snapshot_id": resolved_id, "commit_prefix": commit_prefix, "read_steps": store.read_steps}, list(rows[0]) if rows else [],
+                              rows, resolved_id, [detail["source_url"]], selector, warnings=detail["warnings"])
+
+    def repository_board(self, snapshot_id: str | None = None) -> EvidenceBundle:
+        resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
+        store = self._analysis_store()
+        board = store.board(resolved_id)
+        analysis = board["analysis"]
+        row = {**board["snapshot"], "overview": analysis.get("overview"), "features": analysis.get("features", []),
+               "technologies": analysis.get("technologies", []), "analyzed_files": analysis.get("analyzed_files", 0),
+               "folders": sorted({str(f['path']).split('/')[0] for f in board['files'] if '/' in str(f['path'])}),
+               "analysis_status": analysis.get("status", "not_analyzed")}
+        return EvidenceBundle("repository_board", "\n\n".join(step["query"] for step in store.read_steps),
+                              {"snapshot_id": resolved_id, "read_steps": store.read_steps}, list(row), [row], resolved_id,
+                              [board["snapshot"]["source_url"]], selector, result_type="derived")
+
+    def file_purpose(self, file_path: str, snapshot_id: str | None = None) -> EvidenceBundle:
+        resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
+        store = self._analysis_store()
+        report = store.file(resolved_id, file_path)
+        rows = [] if report is None else [{k: v for k, v in report.items() if k != "content"}]
+        return EvidenceBundle("file_purpose", "\n\n".join(step["query"] for step in store.read_steps),
+                              {"snapshot_id": resolved_id, "file_path": file_path, "read_steps": store.read_steps}, list(rows[0]) if rows else [], rows,
+                              resolved_id, [report["source_url"]] if report else [], selector, result_type="derived",
+                              warnings=[] if report else ["Open this file in the repository board to analyze its source first."])
+
+    def repository_issues(self, snapshot_id: str | None = None) -> EvidenceBundle:
+        resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
+        store = self._analysis_store()
+        rows = store.findings(resolved_id)
+        return EvidenceBundle("repository_issues", "\n\n".join(step["query"] for step in store.read_steps),
+                              {"snapshot_id": resolved_id, "read_steps": store.read_steps}, list(rows[0]) if rows else [], rows, resolved_id,
+                              [r["source_url"] for r in rows], selector, result_type="derived",
+                              warnings=["Reported issues and static findings are not reproduced defects. Coverage is shown in the repository board."])
+
     @staticmethod
     def _text(value: str, field_name: str) -> str:
         value = value.strip()
@@ -184,8 +239,8 @@ class GraphQueryTools:
         limit = self._limit(limit)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED]->(f:File),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND (toLower(p.login) = toLower($contributor)
                OR toLower(p.display_name) = toLower($contributor))
@@ -199,7 +254,7 @@ class GraphQueryTools:
                ch.additions AS additions,
                ch.deletions AS deletions,
                c.html_url AS commit_url,
-               f.source_url AS file_url
+               coalesce(ch.file_url, ch.source_url) AS file_url
         ORDER BY c.authored_at DESC, f.path
         LIMIT $limit
         """
@@ -218,16 +273,16 @@ class GraphQueryTools:
         limit = self._limit(limit)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_FILE]->(f:File),
-              (s)-[:CONTAINS_COMMIT]->(c:Commit)-[:CHANGED]->(f),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[membership:CONTAINS_FILE]->(f:File),
+              (s)-[:CONTAINS_COMMIT]->(c:Commit)-[:CHANGED {snapshot_id: $snapshot_id}]->(f),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND toLower(f.path) CONTAINS toLower($path_fragment)
         RETURN p.login AS contributor,
                p.display_name AS display_name,
                count(DISTINCT c) AS commit_count,
                collect(DISTINCT f.path) AS file_paths,
-               collect(DISTINCT f.source_url) AS file_urls,
+               collect(DISTINCT membership.source_url) AS file_urls,
                min(c.authored_at) AS first_authored_at,
                max(c.authored_at) AS last_authored_at
         ORDER BY commit_count DESC, contributor
@@ -243,8 +298,8 @@ class GraphQueryTools:
         # are returned as verified supporting evidence rather than synthesized
         # prose, so the UI can render a readable change timeline.
         change_query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED]->(f:File),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND toLower(f.path) CONTAINS toLower($path_fragment)
         RETURN f.path AS file_path,
@@ -258,7 +313,7 @@ class GraphQueryTools:
                ch.additions AS additions,
                ch.deletions AS deletions,
                c.html_url AS commit_url,
-               f.source_url AS file_url
+               coalesce(ch.file_url, ch.source_url) AS file_url
         ORDER BY c.authored_at DESC, f.path
         LIMIT $change_limit
         """
@@ -296,8 +351,8 @@ class GraphQueryTools:
         limit = self._limit(limit)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED]->(f:File),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND toLower(f.path) CONTAINS toLower($path_fragment)
         RETURN f.path AS file_path,
@@ -309,7 +364,7 @@ class GraphQueryTools:
                ch.additions AS additions,
                ch.deletions AS deletions,
                c.html_url AS commit_url,
-               f.source_url AS file_url
+               coalesce(ch.file_url, ch.source_url) AS file_url
         ORDER BY c.authored_at DESC
         LIMIT $limit
         """
@@ -328,8 +383,8 @@ class GraphQueryTools:
         limit = min(self._limit(limit), 20)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED]->(f:File),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND toLower(f.path) CONTAINS toLower($path_fragment)
         RETURN f.path AS file_path,
@@ -348,7 +403,7 @@ class GraphQueryTools:
                ch.patch_truncated AS patch_truncated,
                ch.patch_char_count AS patch_char_count,
                c.html_url AS commit_url,
-               f.source_url AS file_url
+               coalesce(ch.file_url, ch.source_url) AS file_url
         ORDER BY c.authored_at DESC, f.path
         LIMIT $limit
         """
@@ -367,7 +422,7 @@ class GraphQueryTools:
         limit = self._limit(limit)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED]->(f:File)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File)
         WHERE s.id = $snapshot_id
           AND c.sha STARTS WITH $commit_prefix
         RETURN c.sha AS commit_sha,
@@ -378,7 +433,7 @@ class GraphQueryTools:
                ch.additions AS additions,
                ch.deletions AS deletions,
                c.html_url AS commit_url,
-               f.source_url AS file_url
+               coalesce(ch.file_url, ch.source_url) AS file_url
         ORDER BY f.path
         LIMIT $limit
         """
@@ -400,15 +455,19 @@ class GraphQueryTools:
         limit = self._limit(limit)
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = f"""
-        MATCH (s:Snapshot)-[:CONTAINS_FILE]->(target:File)
+        MATCH (s:Snapshot)-[target_member:CONTAINS_FILE]->(target:File)
         MATCH p=(dependent:File)-[:DEPENDS_ON*1..{max_hops}]->(target)
+        MATCH (s)-[dependent_member:CONTAINS_FILE]->(dependent)
         WHERE s.id = $snapshot_id
           AND target.path = $file_path
           AND dependent.path <> target.path
-        WITH dependent, target, p
+          AND ALL(edge IN relationships(p) WHERE edge.snapshot_id = $snapshot_id)
+          AND ALL(node IN nodes(p) WHERE node.repository_id = s.repository_id)
+        WITH dependent, target_member, dependent_member, p
         ORDER BY dependent.path, length(p)
         WITH dependent,
-             target.source_url AS target_file_url,
+             target_member.source_url AS target_file_url,
+             dependent_member.source_url AS dependent_file_url,
              collect([
                  length(p),
                  [n IN nodes(p) | n.path],
@@ -418,7 +477,7 @@ class GraphQueryTools:
                shortest_path[0] AS hop_distance,
                shortest_path[1] AS witness_path,
                shortest_path[2] AS edge_types,
-               dependent.source_url AS affected_file_url,
+               dependent_file_url AS affected_file_url,
                target_file_url
         ORDER BY hop_distance, affected_file
         LIMIT $limit
@@ -532,8 +591,8 @@ class GraphQueryTools:
         excluded = sorted({login.strip().lower() for login in (exclude_logins or []) if login.strip()})
         resolved_id, selector, _ = self.resolve_snapshot(snapshot_id)
         query = """
-        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[:CHANGED]->(f:File),
-              (c)-[:AUTHORED_BY]->(p:Person)
+        MATCH (s:Snapshot)-[:CONTAINS_COMMIT]->(c:Commit)-[ch:CHANGED {snapshot_id: $snapshot_id}]->(f:File),
+              (c)-[:AUTHORED_BY {snapshot_id: $snapshot_id}]->(p:Person)
         WHERE s.id = $snapshot_id
           AND f.path IN $file_paths
           AND p.login IS NOT NULL
@@ -546,7 +605,7 @@ class GraphQueryTools:
                collect(DISTINCT f.path) AS file_paths,
                collect(DISTINCT c.sha) AS commit_shas,
                collect(DISTINCT c.html_url) AS commit_urls,
-               collect(DISTINCT f.source_url) AS file_urls,
+               collect(DISTINCT coalesce(ch.file_url, ch.source_url)) AS file_urls,
                max(c.authored_at) AS last_authored_at,
                s.captured_at AS snapshot_captured_at
         ORDER BY covered_files DESC, last_authored_at DESC, contributor

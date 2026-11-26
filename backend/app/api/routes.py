@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.memory.models import FindingCreate, FindingUpdate
 from app.memory.repository import MemoryRepository
 from app.tenant import resolve_demo_tenant
+from app.api.analysis_routes import router as analysis_router
 
 router = APIRouter(prefix="/api")
 
@@ -116,6 +117,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "X-Demo-Tenant"],
     )
     application.include_router(router)
+    application.include_router(analysis_router)
     return application
 
 

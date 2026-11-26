@@ -49,6 +49,15 @@ def route_question(question: str) -> Route:
     contributor = _contributor(normalized)
     commit_prefix = _commit_prefix(normalized)
 
+    if commit_prefix and any(phrase in lower for phrase in ("explain", "exactly", "what changed", "what was", "details", "related to")):
+        return Route("commit_detail", {"commit_prefix": commit_prefix}, "detailed commit explanation")
+    if path and any(phrase in lower for phrase in ("what does", "purpose", "explain this file", "explain file", "responsible for")):
+        return Route("file_purpose", {"file_path": path}, "file source explanation")
+    if any(phrase in lower for phrase in ("bugs", "known issues", "potential problems", "static findings")):
+        return Route("repository_issues", {}, "repository issue evidence")
+    if any(phrase in lower for phrase in ("project about", "project do", "repository about", "folder structure", "features", "technologies")):
+        return Route("repository_board", {}, "repository walkthrough")
+
     if path and any(
         phrase in lower
         for phrase in (

@@ -26,6 +26,26 @@ def _json(evidence: Any) -> str:
 
 
 @mcp.tool()
+def repobrain_commit_detail(commit_prefix: str, snapshot_id: str | None = None) -> str:
+    return _json(_tools().commit_detail(commit_prefix, snapshot_id))
+
+
+@mcp.tool()
+def repobrain_repository_board(snapshot_id: str | None = None) -> str:
+    return _json(_tools().repository_board(snapshot_id))
+
+
+@mcp.tool()
+def repobrain_file_purpose(file_path: str, snapshot_id: str | None = None) -> str:
+    return _json(_tools().file_purpose(file_path, snapshot_id))
+
+
+@mcp.tool()
+def repobrain_repository_issues(snapshot_id: str | None = None) -> str:
+    return _json(_tools().repository_issues(snapshot_id))
+
+
+@mcp.tool()
 def repobrain_snapshot_overview(snapshot_id: str | None = None) -> str:
     return _json(_tools().snapshot_overview(snapshot_id))
 

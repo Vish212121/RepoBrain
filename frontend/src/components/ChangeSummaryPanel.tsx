@@ -18,9 +18,9 @@ function date(value: unknown): string {
     : parsed.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-export default function ChangeSummaryPanel({ evidence }: { evidence: Evidence }) {
+export default function ChangeSummaryPanel({ evidence, onCommit }: { evidence: Evidence; onCommit?: (sha: string) => void }) {
   const changes = evidence.tool_name === "file_contributors" ? evidence.derived_results : evidence.rows;
-  if (!["file_contributors", "file_history", "contributor_changes", "commit_impact"].includes(evidence.tool_name)) {
+  if (!["file_contributors", "file_history", "contributor_changes", "commit_impact", "commit_detail"].includes(evidence.tool_name)) {
     return null;
   }
 
@@ -51,7 +51,7 @@ export default function ChangeSummaryPanel({ evidence }: { evidence: Evidence })
               <div className="change-row-topline">
                 <div className="change-file-block">
                   <code className="change-file">{text(change.file_path)}</code>
-                  <span className="change-commit">{text(change.commit_sha, "commit").slice(0, 10)}</span>
+                  {onCommit && typeof change.commit_sha === "string" ? <button className="text-button" onClick={() => onCommit(change.commit_sha as string)}>Explore commit {change.commit_sha.slice(0, 10)} ↗</button> : <span className="change-commit">{text(change.commit_sha, "commit").slice(0, 10)}</span>}
                 </div>
                 <span className="change-date">{date(change.authored_at)}</span>
               </div>

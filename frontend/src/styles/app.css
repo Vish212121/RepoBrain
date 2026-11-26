@@ -21,6 +21,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
+pre.patch-code > span { display: block; min-width: 100%; min-height: 1.8em; }
 button, input, textarea, select { font: inherit; }
 button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; color: inherit; }

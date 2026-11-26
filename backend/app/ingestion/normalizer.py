@@ -6,6 +6,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any
+from urllib.parse import quote
 
 from app.ingestion.models import SnapshotData
 
@@ -103,7 +104,7 @@ def normalize_snapshot(
             "path": path,
             "extension": PurePosixPath(path).suffix.lower(),
             "kind": "blob",
-            "source_url": f"{source_repo_url}/blob/{target_sha}/{path}",
+            "source_url": f"{source_repo_url}/blob/{target_sha}/{quote(path, safe='/')}",
         }
         file_records[file_id] = file_record
         snapshot_files.append(
@@ -136,13 +137,15 @@ def normalize_snapshot(
             "id": commit_id,
             "sha": sha,
             "message": commit_info.get("message", ""),
-            "subject": str(commit_info.get("message", "")).splitlines()[0][:300],
+            "subject": (str(commit_info.get("message") or "").splitlines() or [""])[0],
             "authored_at": author_info.get("date"),
             "committed_at": committer_info.get("date"),
             "html_url": payload.get("html_url", f"{source_repo_url}/commit/{sha}"),
             "additions": (payload.get("stats") or {}).get("additions", 0),
             "deletions": (payload.get("stats") or {}).get("deletions", 0),
             "changed_files": len(payload.get("files") or []),
+            "files_complete": payload.get("files_complete", False),
+            "parent_shas": [parent["sha"] for parent in payload.get("parents", []) if parent.get("sha")],
             "partial": False,
             "source_url": payload.get("html_url", f"{source_repo_url}/commit/{sha}"),
         }
@@ -203,9 +206,13 @@ def normalize_snapshot(
                     "path": path,
                     "extension": PurePosixPath(path).suffix.lower(),
                     "kind": "blob",
-                    "source_url": f"{source_repo_url}/blob/{target_sha}/{path}",
+                    "source_url": f"{source_repo_url}/blob/{target_sha}/{quote(path, safe='/')}",
                 },
             )
+            file_ref = commit_record["parent_shas"][0] if changed.get("status") == "removed" and commit_record["parent_shas"] else sha
+            file_url = f"{source_repo_url}/blob/{file_ref}/{quote(path, safe='/')}"
+            if changed.get("status") == "removed" and not commit_record["parent_shas"]:
+                file_url = commit_record["source_url"]
             changed_files.append(
                 {
                     "snapshot_id": snapshot_id,
@@ -219,6 +226,7 @@ def normalize_snapshot(
                     "patch_available": patch_available,
                     "patch_truncated": patch_truncated,
                     "patch_char_count": patch_char_count,
+                    "file_url": file_url,
                     "source_url": commit_record["source_url"],
                 }
             )

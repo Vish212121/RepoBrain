@@ -1,6 +1,93 @@
 # RepoBrain
 
-RepoBrain is an evidence-backed engineering agent that uses FalkorDB to reason over a public Python repository. Its UI combines answer summaries, tenant-scoped memory, change details, source records, and a query-scoped interactive 3D relationship explorer.
+RepoBrain is an evidence-backed engineering agent that uses FalkorDB to reason over public GitHub repositories. Its UI combines source-based repository analysis, tenant-scoped memory, change details, source records, and a query-scoped interactive 3D relationship explorer. Static dependency extraction and correctness checks currently target Python; other supported source files receive text-based explanations.
+
+## Repository board, commit explorer, and issues
+
+The **Repository board** is now the default screen. Paste a public GitHub repository URL
+(or `owner/name`) and optionally a branch or commit, then choose **Analyze repository**.
+The backend pins the revision, imports repository records, and runs **only the overview
+analysis** initially. It reads representative implementation files and entry points,
+with a manifest and documentation as supporting context. Every generated overview claim
+must cite implementation evidence; README-only claims are rejected. The UI shows which
+source excerpts were used and the limits of the sample.
+
+Opening **Files**, **Features**, **Commits**, or **Issues** starts that section's own
+background analysis on its first visit. Results persist for the selected revision.
+Returning to a completed section uses its saved results; **Reanalyze** explicitly
+refreshes that section. One job runs at a time, with progress and cancellation.
+If a different section is opened during a job, its analysis starts when the current
+job finishes. Partial/model-unavailable results remain visible and can be retried.
+Run one backend worker for this local prototype; the importer queue is process-local.
+Job records survive a restart, but unfinished jobs are marked interrupted and must be restarted.
+
+- **Overview:** cited project introduction, declared dependencies, folders, and analysis coverage.
+- **Files:** a separate walkthrough job, searchable folder tree, folder explanations,
+  Python functions/classes/imports, and cited local-model explanations. Python receives AST inspection;
+  other supported text files receive source-excerpt explanations. File and folder coverage is shown.
+- **Features:** a separate code-analysis job groups implementation excerpts and derives
+  capabilities with code citations. These are labeled AI interpretations, not runtime tests.
+- **Commits:** select a commit to see distinct file totals, statuses, rename information,
+  additions/deletions, parent context, message references, and expandable recorded diffs.
+  The tab analyzes every imported commit and saves a separate AI summary. Existing titles
+  remain the original commit message's first line, including generic messages such as "Update".
+  Only an empty original title gets a separately labeled generated title, and only when
+  a valid diff-supported explanation exists. No Git commits are amended or rewritten.
+  Explanations must cite actual bounded patch excerpts with source IDs. File counts are independent
+  of displayed pages. GitHub's file-list ceiling and missing/truncated patches are disclosed.
+- **Issues:** separate lanes for GitHub reports, static-analysis candidates, and reproduced
+  defects. This version does not run repository code or reproduction tests, so it does not
+  automatically populate the reproduced lane. This analysis runs only when the Issues
+  tab is opened or reanalyzed. Closed GitHub issues are not assumed fixed
+  in the pinned revision. Reports are fetched at analysis time from a bounded recent sample.
+
+Install the optional Python correctness scanner with the backend extras:
+
+```powershell
+cd D:\Projects\RepoBrain
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".\backend[test,analysis]"
+```
+
+Ruff runs selected correctness rules against source on stdin with `--isolated`, no fixes,
+and a time limit. If it is unavailable, coverage reports that the scan did not run.
+Ollama remains local and optional: unavailable/invalid model responses fall back to source
+metadata and excerpts. No hosted model API key is required.
+
+Existing snapshots show **unverified file inventory** until refreshed via
+**Analyze this pinned snapshot** or by analyzing the same repository with its exact SHA.
+Opening a file analyzes that file on demand; it does not rerun the board's issue scan.
+Defaults: 25 recent commits, up to 16 implementation files plus supporting context for
+the overview, up to 60 files in each deeper source analysis, 100 KB per file, and
+50 recent issue records. Long source files are sampled at the beginning, middle, and end;
+this does not establish exhaustive understanding of their behavior.
+The API accepts a commit limit of 1–100. Configure the source/issue bounds using
+`ANALYSIS_MAX_FILES`, `ANALYSIS_CONTENT_MAX_BYTES`, and `ANALYSIS_ISSUE_LIMIT`.
+Generated, vendor, binary, symlink, oversized, and environment files are excluded from source analysis.
+
+New graph records include `FileAnalysis` linked through `DESCRIBES` to a snapshot's file,
+`Feature-[:SUPPORTED_BY]->File`, `CodeFinding-[:IN_FILE]->File`,
+`CommitAnalysis-[:EXPLAINS_COMMIT]->Commit`, and persistent `AnalysisRun` records.
+Each analysis is connected to its snapshot; generated results never overwrite the
+original commit message. Repository reads remain
+bounded; source analysis/import and saved findings are explicit writes. Public repository
+analysis is shared across the local demo tenants; saved personal findings remain tenant-filtered.
+
+New agent questions include `Explain commit <sha>`, `What does src/app.py do?`,
+`What is this project about?`, and `What bugs does this have?`. File-purpose and issue
+queries use already analyzed graph records. Analyze the source through the board first.
+
+Run regression and opt-in database integration checks:
+
+```powershell
+$env:PYTHONPATH='backend;.vendor;.mcp_vendor'
+$env:REPOBRAIN_INTEGRATION='1'
+python -m pytest backend/tests -q
+```
+
+The new integration test uses a uniquely named disposable graph and deterministic GitHub/model
+fixtures; it exercises the actual FalkorDB writes, queries, source scanner, and HTTP responses.
+The fixture graph is deleted afterward. It does not modify the imported repository graph.
 
 ## Why FalkorDB is essential
 

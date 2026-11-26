@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
@@ -48,7 +49,7 @@ class GitHubClient:
     @staticmethod
     def _split_repo(repository: str) -> tuple[str, str]:
         parts = repository.strip("/").split("/")
-        if len(parts) != 2 or not all(parts):
+        if len(parts) != 2 or not all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) and part not in {".", ".."} for part in parts):
             raise ValueError("repository must have the form owner/name")
         return parts[0], parts[1]
 
@@ -102,10 +103,23 @@ class GitHubClient:
 
     def get_commit(self, repository: str, ref: str) -> dict:
         owner, name = self._split_repo(repository)
-        response = self._request(f"/repos/{owner}/{name}/commits/{ref}")
+        path = f"/repos/{owner}/{name}/commits/{quote(ref, safe='')}"
+        response = self._request(path, {"per_page": 100, "page": 1})
         if not isinstance(response.payload, dict):
             raise GitHubAPIError(200, ref, "unexpected commit response")
-        return response.payload
+        payload = dict(response.payload)
+        files = {item["filename"]: item for item in payload.get("files", []) if item.get("filename")}
+        page = 1
+        while self._next_url(response.headers.get("link", "")) and page < 30:
+            page += 1
+            # Reconstruct the trusted endpoint; never send credentials to a Link URL.
+            response = self._request(path, {"per_page": 100, "page": page})
+            if not isinstance(response.payload, dict) or response.payload.get("sha") != payload.get("sha"):
+                raise GitHubAPIError(200, ref, "commit changed during pagination")
+            files.update({item["filename"]: item for item in response.payload.get("files", []) if item.get("filename")})
+        payload["files"] = list(files.values())
+        payload["files_complete"] = not self._next_url(response.headers.get("link", "")) and len(files) < 3000
+        return payload
 
     def get_tree(self, repository: str, tree_sha: str) -> dict:
         owner, name = self._split_repo(repository)
@@ -117,7 +131,7 @@ class GitHubClient:
             raise GitHubAPIError(200, tree_sha, "unexpected tree response")
         return response.payload
 
-    def get_file_content(self, repository: str, path: str, ref: str) -> tuple[str, dict]:
+    def get_file_content(self, repository: str, path: str, ref: str, max_bytes: int = 200_000) -> tuple[str, dict]:
         """Return decoded file content and the source payload for one ref."""
 
         owner, name = self._split_repo(repository)
@@ -134,7 +148,10 @@ class GitHubClient:
             request = Request(raw_url, headers={"User-Agent": "RepoBrain/0.1"}, method="GET")
             try:
                 with urlopen(request, timeout=self.timeout) as raw_response:
-                    return raw_response.read().decode("utf-8"), {
+                    raw_content = raw_response.read(max_bytes + 1)
+                    if len(raw_content) > max_bytes:
+                        raise ValueError("File exceeds the content analysis limit")
+                    return raw_content.decode("utf-8"), {
                         "sha": None,
                         "source_url": raw_url,
                         "encoding": "raw",
@@ -146,7 +163,10 @@ class GitHubClient:
         if response.payload.get("encoding") != "base64":
             raise GitHubAPIError(200, path, "GitHub did not return base64 file content")
         try:
-            content = base64.b64decode(response.payload["content"], validate=False).decode("utf-8")
+            decoded = base64.b64decode(response.payload["content"], validate=False)
+            if len(decoded) > max_bytes:
+                raise ValueError("File exceeds the content analysis limit")
+            content = decoded.decode("utf-8")
         except (ValueError, UnicodeDecodeError) as exc:
             raise GitHubAPIError(200, path, "file content was not valid UTF-8 base64") from exc
         return content, response.payload

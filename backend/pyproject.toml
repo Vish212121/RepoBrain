@@ -13,6 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+analysis = ["ruff==0.14.4"]
 test = [
   "pytest==8.4.2",
 ]

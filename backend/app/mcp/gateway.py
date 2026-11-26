@@ -25,6 +25,10 @@ class DirectToolGateway:
 
     def invoke(self, intent: str, arguments: dict[str, Any]) -> tuple[EvidenceBundle, ToolCallTrace]:
         method = {
+            "commit_detail": lambda: self.tools.commit_detail(**arguments),
+            "repository_board": lambda: self.tools.repository_board(**arguments),
+            "file_purpose": lambda: self.tools.file_purpose(**arguments),
+            "repository_issues": lambda: self.tools.repository_issues(**arguments),
             "snapshot_overview": lambda: self.tools.snapshot_overview(arguments.get("snapshot_id")),
             "list_snapshots": lambda: self.tools.list_snapshots(arguments.get("limit", 20)),
             "contributor_changes": lambda: self.tools.contributor_changes(**arguments),

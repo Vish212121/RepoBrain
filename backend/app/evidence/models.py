@@ -61,7 +61,7 @@ class EvidenceBundle:
             prompt_row = dict(row)
             patch = prompt_row.get("patch")
             if isinstance(patch, str):
-                prompt_row["patch"] = (
+                prompt_row["patch"] = (patch[:1200] + "\n[bounded excerpt]") if self.tool_name == "commit_detail" and index <= 8 else (
                     f"[stored patch omitted from model prompt; {len(patch)} characters; "
                     "inspect in the evidence panel]"
                 )

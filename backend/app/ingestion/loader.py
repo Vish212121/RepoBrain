@@ -470,7 +470,7 @@ class GraphLoader:
                 """,
             )
             self._load_batches(
-                data.commits,
+                [row for row in data.commits if not row["partial"]],
                 """
                 UNWIND $rows AS row
                 MERGE (c:Commit {id: row.id})
@@ -485,6 +485,15 @@ class GraphLoader:
                     c.changed_files = row.changed_files,
                     c.partial = row.partial,
                     c.source_url = row.source_url
+                """,
+            )
+            # Parent placeholders must not erase details imported by another snapshot.
+            self._load_batches(
+                [row for row in data.commits if row["partial"]],
+                """
+                UNWIND $rows AS row
+                MERGE (c:Commit {id: row.id})
+                ON CREATE SET c.sha = row.sha, c.partial = true, c.source_url = row.source_url
                 """,
             )
             self._load_batches(
@@ -512,7 +521,10 @@ class GraphLoader:
             )
             self._load_batches(
                 [
-                    {"snapshot_id": snapshot_id, "commit_id": row["id"]}
+                    {"snapshot_id": snapshot_id, "commit_id": row["id"],
+                     "files_complete": row.get("files_complete", False),
+                     "file_count": row.get("changed_files", 0),
+                     "parent_shas": row.get("parent_shas", [])}
                     for row in data.commits
                     if not row["partial"]
                 ],
@@ -520,7 +532,10 @@ class GraphLoader:
                 UNWIND $rows AS row
                 MATCH (s:Snapshot {id: row.snapshot_id}), (c:Commit {id: row.commit_id})
                 MERGE (s)-[rel:CONTAINS_COMMIT {snapshot_id: row.snapshot_id, commit_id: row.commit_id}]->(c)
-                SET rel.source_type = 'github_rest'
+                SET rel.source_type = 'github_rest',
+                    rel.files_complete = row.files_complete,
+                    rel.file_count = row.file_count,
+                    rel.parent_shas = row.parent_shas
                 """,
             )
             self._load_batches(
@@ -537,6 +552,7 @@ class GraphLoader:
                     rel.patch_available = row.patch_available,
                     rel.patch_truncated = row.patch_truncated,
                     rel.patch_char_count = row.patch_char_count,
+                    rel.file_url = row.file_url,
                     rel.source_url = row.source_url
                 """,
             )

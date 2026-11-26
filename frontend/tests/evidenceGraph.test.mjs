@@ -59,3 +59,17 @@ test("does not accept unsafe URL schemes", () => {
   const graph = buildEvidenceGraph(bundle("file_history", [{ commit_sha: "sha1", file_path: "src/a.py", file_url: "javascript:alert(1)" }]), "tenant-a");
   assert.deepEqual(graph.nodes.find(node => node.kind === "file").sources, []);
 });
+
+test("maps commit detail files without inventing authors or multiplying commits", () => {
+  const evidence = bundle("commit_detail", [
+    { commit_sha: "abc123456789", file_path: "src/a.py", file_count: 2, patch: "+value", commit_url: "https://github.com/org/repo/commit/abc123456789" },
+    { commit_sha: "abc123456789", file_path: "src/b.py", file_count: 2 },
+  ]);
+  const graph = buildEvidenceGraph(evidence, "tenant-a");
+  assert.equal(graph.nodes.filter(node => node.kind === "commit").length, 1);
+  assert.equal(graph.nodes.filter(node => node.kind === "file").length, 2);
+  assert.equal(graph.nodes.filter(node => node.kind === "person").length, 0);
+  assert.equal(graph.links.length, 2);
+  assert.ok(graph.links.every(link => link.relation === "CHANGED"));
+  assert.equal(graph.nodes.find(node => node.kind === "commit").refs.length, 2);
+});

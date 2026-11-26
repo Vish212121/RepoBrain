@@ -8,21 +8,22 @@ interface QueryComposerProps {
 
 export default function QueryComposer({ question, loading, onQuestionChange, onSubmit, memory }: QueryComposerProps) {
   return (
-    <div className="composer">
+    <><label className="composer-label" htmlFor="repository-question">{memory ? "Search your saved findings" : "Your question"}</label><div className="composer">
       <textarea
+        id="repository-question"
+        aria-describedby="query-shortcut"
         value={question}
         onChange={(event) => onQuestionChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); onSubmit(); }
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (!loading && question.trim()) onSubmit(); }
         }}
         placeholder={memory ? "Search saved findings by topic or file…" : "Ask about contributors, commits, files, or repository history…"}
         rows={2}
-        aria-label={memory ? "Memory search" : "Repository question"}
       />
       <button className="ask-button" onClick={onSubmit} disabled={loading || !question.trim()}>
-        {loading ? "Waiting…" : memory ? "Recall findings" : "Trace answer"}
+        {loading ? "Searching…" : memory ? "Search findings" : "Ask question"}
         <span aria-hidden="true">↗</span>
       </button>
-    </div>
+    </div></>
   );
 }

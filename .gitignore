@@ -11,6 +11,7 @@ __pycache__/
 data/raw/*.json
 data/raw/*.jsonl
 data/raw/repository/
+data/raw/boards/
 
 !.gitkeep
 !data/raw/repository.json

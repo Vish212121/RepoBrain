@@ -13,7 +13,7 @@ class CanvasBoundary extends Component<{ children: ReactNode; onFailure: () => v
 }
 
 export default function GraphExplorer({ graph, evidence }: { graph: EvidenceGraph; evidence: Evidence }) {
-  const [mode, setMode] = useState<"3d" | "list">(() => window.matchMedia("(max-width: 700px)").matches ? "list" : "3d");
+  const [mode, setMode] = useState<"3d" | "list">(() => window.matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches ? "list" : "3d");
   const [failed, setFailed] = useState(false);
   const [selection, setSelection] = useState<GraphSelection>(null);
   const [kinds, setKinds] = useState<EntityKind[]>(["file", "commit", "person"]);
@@ -28,7 +28,8 @@ export default function GraphExplorer({ graph, evidence }: { graph: EvidenceGrap
   const label = (id: string) => graph.nodes.find(node => node.id === id)?.value ?? id;
   const filtered = visible.nodes.filter(node => node.value.toLowerCase().includes(search.toLowerCase()));
   return <section className="graph-explorer" aria-label="Graph explorer">
-    <div className="graph-toolbar"><div><span className="panel-kicker">CONNECTION MAP</span><h2>See the relationships.</h2></div><div className="segmented" aria-label="Graph display mode"><button aria-pressed={mode === "3d"} disabled={failed} onClick={() => setMode("3d")}><Icon name="graph" size={16}/>3D graph</button><button aria-pressed={mode === "list"} onClick={() => setMode("list")}><Icon name="list" size={16}/>List</button></div></div>
+    <div className="graph-toolbar"><div><span className="panel-kicker">CONNECTION MAP</span><h2>See the relationships</h2></div><div className="segmented" role="group" aria-label="Graph display mode"><button aria-pressed={mode === "3d"} disabled={failed} onClick={() => setMode("3d")}><Icon name="graph" size={16}/>3D graph</button><button aria-pressed={mode === "list"} onClick={() => setMode("list")}><Icon name="list" size={16}/>List view</button></div></div>
+    <p className="graph-view-help">{mode === "list" ? "Select an item or relationship to inspect its evidence. This view supports keyboard navigation." : "Drag to rotate and scroll to zoom. Choose List view to explore the same connections with a keyboard."}</p>
     <div className="graph-filters"><div className="entity-filters">{(["file", "commit", "person"] as const).map(kind => <button key={kind} aria-pressed={kinds.includes(kind)} onClick={() => { setKinds(current => current.includes(kind) ? current.filter(item => item !== kind) : [...current, kind]); setSelection(null); }}><span className={`node-shape ${kind}`}/>{kind === "person" ? "People" : `${kind[0].toUpperCase()}${kind.slice(1)}s`}<span className="filter-count">{graph.nodes.filter(node => node.kind === kind).length}</span></button>)}</div><div className="graph-actions"><button className="text-button" disabled={!selection || mode !== "3d"} onClick={() => setFocusToken(value => value + 1)}><Icon name="focus" size={15}/>Focus</button><button className="text-button" disabled={mode !== "3d"} onClick={() => { setSelection(null); setResetToken(value => value + 1); }}><Icon name="graph" size={15}/>Fit view</button></div></div>
     {failed && <p className="notice" role="status">3D rendering is unavailable in this browser. All mapped relationships are accessible in List view.</p>}
     <div className="graph-stage"><div className="graph-visual">

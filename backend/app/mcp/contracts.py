@@ -8,6 +8,10 @@ from typing import Any, Literal
 from app.evidence.models import EvidenceBundle
 
 INTENT_TO_TOOL = {
+    "commit_detail": "repobrain_commit_detail",
+    "repository_board": "repobrain_repository_board",
+    "file_purpose": "repobrain_file_purpose",
+    "repository_issues": "repobrain_repository_issues",
     "snapshot_overview": "repobrain_snapshot_overview",
     "list_snapshots": "repobrain_list_snapshots",
     "contributor_changes": "repobrain_contributor_changes",

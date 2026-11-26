@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     decision_source_limit: int = Field(default=25, ge=1, le=100)
     decision_comment_limit: int = Field(default=100, ge=1, le=500)
     decision_excerpt_length: int = Field(default=800, ge=200, le=2_000)
+    analysis_max_files: int = Field(default=60, ge=1, le=500)
+    analysis_issue_limit: int = Field(default=50, ge=1, le=200)
+    analysis_content_max_bytes: int = Field(default=100_000, ge=1_000, le=200_000)
 
     model_config = SettingsConfigDict(
         env_file=".env",

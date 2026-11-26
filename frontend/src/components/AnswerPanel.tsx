@@ -28,6 +28,7 @@ export default function AnswerPanel({
           {saved ? (savedLabel ?? "Saved to memory") : saving ? "Saving finding…" : "Save finding"}
         </button>
       )}
+      <span className="sr-only" role="status">{saved ? (savedLabel ?? "Finding saved") : saving ? "Saving your finding" : ""}</span>
       <div className="answer-footer">
         <span>{result.model ?? (result.intent === "recall_context" ? "Persistent memory" : "Deterministic evidence")}</span>
         <span>{result.intent === "recall_context" ? "Previously saved context" : result.used_fallback ? "Fallback summary" : "Model-generated explanation"}</span>

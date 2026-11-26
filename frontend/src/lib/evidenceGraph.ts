@@ -3,7 +3,7 @@ import type { EntityKind, EvidenceGraph, EvidenceRef, GraphLink, GraphNode } fro
 import { safeSource } from "./sources.ts";
 
 const text = (value: unknown): string => typeof value === "string" ? value.trim() : "";
-const commitTools = new Set(["file_history", "file_change_detail", "commit_impact", "contributor_changes"]);
+const commitTools = new Set(["file_history", "file_change_detail", "commit_impact", "contributor_changes", "commit_detail"]);
 const refKey = (ref: EvidenceRef) => `${ref.collection}:${ref.index}`;
 
 export function getRecord(evidence: Evidence, ref: EvidenceRef): EvidenceRow | undefined {

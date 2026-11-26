@@ -14,9 +14,9 @@ function date(value: unknown): string {
     : parsed.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-function PatchLines({ patch }: { patch: string }) {
+export function PatchLines({ patch, label = "Code changes, unified diff" }: { patch: string; label?: string }) {
   return (
-    <pre className="patch-code" aria-label="Unified diff patch">
+    <pre className="patch-code" role="region" tabIndex={0} aria-label={label}>
       {patch.split("\n").map((line, index) => {
         const className = line.startsWith("+++") || line.startsWith("---")
           ? "patch-file"
@@ -27,7 +27,7 @@ function PatchLines({ patch }: { patch: string }) {
               : line.startsWith("@@")
                 ? "patch-hunk"
                 : "patch-context";
-        return <span className={className} key={`${index}-${line}`}>{line || " "}{"\n"}</span>;
+        return <span className={className} key={`${index}-${line}`}>{line || " "}</span>;
       })}
     </pre>
   );
@@ -81,7 +81,7 @@ function PatchRecord({ row, index }: { row: EvidenceRow; index: number }) {
 }
 
 export default function PatchPanel({ evidence }: { evidence: Evidence }) {
-  if (evidence.tool_name !== "file_change_detail") return null;
+  if (!["file_change_detail", "commit_detail"].includes(evidence.tool_name)) return null;
 
   return (
     <article className="panel patch-panel">

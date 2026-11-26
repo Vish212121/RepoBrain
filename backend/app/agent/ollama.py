@@ -12,10 +12,11 @@ class OllamaError(RuntimeError):
 
 
 class OllamaClient:
-    def __init__(self, base_url: str, model: str, timeout_seconds: float = 60.0) -> None:
+    def __init__(self, base_url: str, model: str, timeout_seconds: float = 60.0, *, json_output: bool = False) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.json_output = json_output
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         payload = {
@@ -26,6 +27,9 @@ class OllamaClient:
             ],
             "stream": False,
         }
+        if self.json_output:
+            payload["format"] = "json"
+            payload["options"] = {"num_ctx": 8192, "num_predict": 1600, "temperature": 0.1}
         request = Request(
             f"{self.base_url}/api/chat",
             data=json.dumps(payload).encode("utf-8"),

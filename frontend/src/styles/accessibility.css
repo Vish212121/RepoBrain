@@ -1,0 +1,245 @@
+/* Shared reading and interaction scale, layered over the existing dark theme. */
+:root { --subtle: #b0a38f; }
+body { font-size: 16px; line-height: 1.5; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+button, select { min-height: 44px; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--beige); outline-offset: 3px; }
+.board-nav button:focus-visible, .result-tabs button:focus-visible { outline-offset: -4px; }
+input::placeholder, textarea::placeholder { color: var(--subtle); opacity: 1; }
+.muted, summary, .notice, .limitation { font-size: 14px; line-height: 1.7; }
+summary { min-height: 44px; padding: 10px 0; }
+.panel-kicker, .eyebrow, .small-caps, .trace-label { font-size: 12px; letter-spacing: .06em; }
+.text-button, .secondary-button, .ask-button, .save-finding-button { font-size: 14px; line-height: 1.5; }
+.text-button { padding: 9px 4px; }
+.basis-badge, .row-count { font-size: 12px; line-height: 1.6; }
+.panel { min-width: 0; }
+.panel-heading { flex-wrap: wrap; }
+pre, .source-excerpts pre, .commit-message pre, .record-detail pre, .patch-code { font-size: 13px; line-height: 1.8; }
+.source-excerpts, .commit-message { font-size: 14px; }
+.workspace-content { max-width: 1600px; padding: 32px clamp(20px, 3vw, 48px) 56px; }
+.page-heading { margin-bottom: 28px; align-items: flex-start; }
+.page-heading h1 { font-size: clamp(27px, 2.7vw, 38px); letter-spacing: -1px; }
+.page-heading > div > p:last-child { max-width: 65ch; font-size: 16px; margin-top: 12px; }
+.workspace-topbar { padding: 16px 28px; flex-wrap: wrap; }
+.breadcrumb { font-size: 14px; }
+.context-controls { flex-wrap: wrap; gap: 14px; margin-left: auto; }
+.snapshot-picker, .tenant-switcher { flex-direction: column; align-items: flex-start; gap: 6px; font: 13px/1.4 "DM Sans", system-ui, sans-serif; }
+.snapshot-picker select { width: 290px; }
+.snapshot-picker > span { display: block; }
+.section-analysis-actions .secondary-button { width: auto; }
+.question-examples > summary { color: var(--beige); }
+select { max-width: 100%; font-size: 14px; line-height: 1.4; border-color: var(--line-strong); }
+.nav-rail nav button { font-size: 14px; min-height: 48px; }
+.rail-toggle { font-size: 13px; }
+.rail-heading, .stack-label { font-size: 11px; }
+.rail-note .small-caps, .workspace-footer { font-size: 10px; }
+.workspace-footer { gap: 16px; flex-wrap: wrap; line-height: 1.7; }
+
+/* Repository sections: actions and a short status first, diagnostics on demand. */
+.repository-board { gap: 24px; }
+.repository-import { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(160px, .75fr) auto; gap: 16px; }
+.repository-import label, .tree-panel > label { font: 500 14px/1.5 "DM Sans", system-ui, sans-serif; margin-bottom: 8px; }
+.repository-import input, .tree-panel > input, .commit-search input { font: 16px/1.5 "DM Sans", system-ui, sans-serif; min-height: 46px; border-color: var(--line-strong); }
+.repository-import > p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--muted); }
+.repository-import > button { min-height: 46px; }
+.board-context h2 { font-size: clamp(22px, 2.3vw, 28px); }
+.version-label { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; }
+.version-label code { color: var(--beige); }
+.board-nav { gap: 2px; padding: 3px 0; }
+.board-nav button { min-height: 50px; padding: 12px 18px; font-size: 15px; }
+.board-nav button[aria-selected="true"] { color: var(--beige); border-bottom-color: var(--beige); background: var(--surface); font-weight: 600; }
+.board-view { display: grid; gap: 24px; min-width: 0; }
+.section-analysis { display: block; padding: 0 0 22px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.section-analysis-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.section-analysis-heading > div:first-child { min-width: 0; flex: 1; }
+.section-analysis h3 { font-size: 22px; }
+.repository-board .section-analysis p { margin: 8px 0 0; font-size: 14px; max-width: 75ch; }
+.section-analysis-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.analysis-status { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--beige); font-size: 12px; white-space: nowrap; }
+.repository-board .analysis-notice { padding: 12px 14px; border-left: 2px solid var(--line-strong); background: var(--surface); max-width: none; }
+.analysis-details { margin-top: 10px; color: var(--muted); }
+.analysis-details summary { color: var(--beige); font-size: 14px; }
+.analysis-details dl { display: grid; gap: 12px; margin: 12px 0; }
+.analysis-details dl > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; font-size: 14px; }
+.analysis-details dt { color: var(--beige); }
+.analysis-details dd { margin: 0; overflow-wrap: anywhere; }
+.analysis-progress strong { font-size: 15px; }
+.board-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.board-stats > div { padding: 20px; min-width: 0; }
+.board-stats strong { font-size: 28px; }
+.board-stats span { font-size: 13px; }
+.board-stats .stat-pending { font-size: 20px; letter-spacing: -.3px; padding-top: 9px; }
+.board-overview-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.implementation-overview { display: grid; gap: 20px; min-width: 0; }
+.implementation-overview h3, .package-panel h3 { font-size: clamp(20px, 2vw, 25px); line-height: 1.4; margin-top: 12px; }
+.implementation-overview h4, .package-panel h4 { font-size: 16px; line-height: 1.4; }
+.implementation-intro { padding: 28px 30px; background: linear-gradient(120deg, var(--coffee), var(--surface)); border-color: var(--line-strong); }
+.implementation-intro > div { margin-top: 22px; }
+.implementation-intro .basis-badge { display: inline-block; margin-bottom: 5px; }
+.implementation-intro .declared-purpose p { font: 500 clamp(18px, 2vw, 23px)/1.55 var(--display); max-width: 75ch; }
+.implementation-intro .code-identity p { font-size: 17px; }
+.overview-quick-read { border-top: 1px solid var(--line-strong); padding-top: 20px; }
+.overview-quick-read h4 { margin: 0 0 16px; }
+.overview-quick-read ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.overview-quick-read li { min-width: 0; border: 1px solid var(--line-strong); border-radius: 7px; padding: 16px; background: rgba(0, 0, 0, .18); }
+.overview-quick-read li > span { color: var(--muted); font: 12px var(--mono); }
+.repository-board .overview-quick-read li p { margin: 10px 0; font-size: 14px; line-height: 1.55; }
+.implementation-source { display: inline-flex; align-items: center; min-height: 34px; max-width: 100%; font: 13px/1.5 var(--mono); color: var(--beige); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.implementation-intro .overview-scope { font-size: 14px; color: var(--muted); padding-top: 20px; border-top: 1px solid var(--line-strong); margin-top: 24px; }
+.implementation-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start; gap: 20px; min-width: 0; }
+.implementation-grid > .panel { min-width: 0; }
+.observation-groups { display: grid; gap: 24px; margin-top: 24px; }
+.observation-group h4 { color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.observation-group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; list-style: none; padding: 0; margin: 12px 0 0; }
+.observation-group li { min-width: 0; padding: 10px 0; }
+.observation-group li strong { display: block; font-size: 16px; }
+.repository-board .observation-group li p { font-size: 14px; color: var(--muted); margin: 7px 0; }
+.overview-file-list, .overview-imports { list-style: none; padding: 0; margin: 16px 0 0; }
+.overview-file-list li, .overview-imports li { border-top: 1px solid var(--line); padding: 8px 0; }
+.overview-file-list .implementation-source { font-size: 14px; }
+.overview-subtitle { margin-top: 28px; }
+.overview-imports li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.overview-imports code { max-width: 100%; overflow-wrap: anywhere; }
+.overview-imports .implementation-source { margin-left: auto; }
+.overview-source-details summary { font-size: 15px; }
+.package-groups { display: grid; gap: 12px; margin-top: 20px; }
+.package-groups .technology-tags { margin: 10px 0 0; }
+.package-panel > .implementation-source { margin-top: 16px; }
+.overview-pending { padding: 30px; }
+.technology-tags > * { font-size: 13px; line-height: 1.6; }
+.folder-cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.folder-cards strong { font-size: 15px; }
+.folder-cards span, .folder-cards small { font-size: 13px; line-height: 1.6; }
+.board-empty p { font-size: 15px; }
+.getting-started { display: grid; gap: 24px; padding: 0 0 0 24px; max-width: 620px; text-align: left; }
+.getting-started li { padding-left: 8px; }
+.getting-started strong, .getting-started span { display: block; }
+.getting-started span { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.file-workspace { grid-template-columns: minmax(240px, .8fr) minmax(0, 2fr); }
+.file-detail-region { min-width: 0; }
+.search-feedback { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.tree-panel { padding: 18px; }
+.file-tree { font-size: 13px; }
+.file-tree button { min-height: 40px; padding: 9px 6px; }
+.file-tree summary { min-height: 40px; padding: 9px 4px; font-size: 14px; }
+.back-to-files { margin-bottom: 16px; }
+.board-section-label { font-size: 18px; }
+.file-docstring, .symbol-list p { font-size: 14px; }
+.symbol-list code { font-size: 14px; }
+.symbol-list small { display: block; margin: 6px 0 0; font-size: 12px; }
+.explanation-view > p { font-size: 16px; line-height: 1.8; }
+.explanation-view > .muted { font-size: 14px; }
+.claim-refs a { display: inline-block; padding: 2px 5px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.excerpt-link { display: block; width: fit-content; padding: 10px 0; font-size: 14px; text-decoration: underline; }
+.board-actions a, .issue-card a { font-size: 14px; display: inline-flex; align-items: center; min-height: 40px; text-decoration: underline; text-underline-offset: 4px; }
+.feature-cards h3, .issue-card h3 { font-size: 18px; }
+.feature-cards p, .issue-card p, .issue-card .text-button { font: 14px/1.7 "DM Sans", system-ui, sans-serif; }
+.commit-list-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.commit-list-heading h3 { font-size: 20px; }
+.commit-search { display: grid; gap: 8px; font-size: 14px; width: 250px; flex-shrink: 0; }
+.commit-search input { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--black); color: var(--beige); }
+.commit-timeline { margin-top: 10px; }
+.commit-timeline > button { padding: 22px 8px; }
+.commit-timeline strong { font-size: 17px; line-height: 1.6; }
+.commit-timeline small { font-size: 12px; line-height: 1.8; }
+.commit-timeline > button > .commit-open-label { font-size: 13px; color: var(--beige); }
+.commit-timeline .commit-summary { font-size: 14px; }
+.commit-summary > span { font-size: 12px; }
+.empty-search { padding: 24px 0; }
+.commit-meta { font-size: 13px; }
+.commit-explorer > p, .commit-file-title, .commit-file-title code, .board-pagination { font-size: 14px; }
+.commit-file { padding: 20px; }
+.diff-guide { color: var(--muted); }
+.issue-coverage, .issue-lane > p { font-size: 14px; }
+.issue-lane .panel-heading h3 { font-size: 17px; }
+.issue-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Keep the question, graph alternative, and saved answers readable too. */
+.composer-label { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
+.composer textarea { border: 1px solid var(--line-strong); border-radius: 6px; padding: 12px; background: var(--black); }
+.keyboard-hint, .examples > span, .answer-footer, .snapshot-caption { font-size: 12px; }
+.examples button, .result-tabs > button { font-size: 14px; min-height: 44px; }
+.welcome-state > p:not(.eyebrow), .change-intro, .patch-intro, .impact-warning, .reviewer-warning, .decision-warning, .memory-warning { font-size: 15px; }
+.answer-copy { font-size: 16px; }
+.segmented button, .entity-filters button, .entity-search input, .entity-list button, .relationship-list button { font-size: 14px; }
+.entity-list small, .relationship-list em, .graph-footnote { font-size: 12px; }
+.graph-view-help { padding: 0 22px 14px; font-size: 14px; color: var(--muted); }
+.graph-list { scroll-padding: 12px; }
+.entity-list button, .relationship-list button { min-height: 44px; }
+.table-wrap:focus-visible { outline-offset: 3px; }
+table { font-size: 14px; }
+th { font-size: 12px; }
+.trace-label, .tool-timeline p, .change-file, .patch-path, .change-commit, .change-date, .change-author, .patch-summary p, .change-link { font-size: 13px; }
+
+@media (max-width: 1200px) {
+  .workspace-topbar { gap: 14px; }
+  .context-controls { flex: 1; }
+  .snapshot-picker { flex: 1; }
+  .snapshot-picker select { width: 100%; }
+  .repository-import { grid-template-columns: minmax(0, 1fr) minmax(170px, .6fr); }
+  .repository-import > button { grid-column: 1 / -1; justify-self: start; }
+  .section-analysis-heading { flex-direction: column; gap: 12px; }
+  .section-analysis-actions { justify-content: flex-start; }
+  .board-overview-grid { grid-template-columns: 1fr; }
+  .implementation-grid { grid-template-columns: 1fr; }
+  .issue-board { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1000px) {
+  .workspace-shell, .workspace-shell.rail-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .workspace-shell .nav-rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 24px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .nav-rail .brand-lockup .rail-label { display: block; }
+  .nav-rail .brand-lockup small, .nav-rail .rail-heading, .nav-rail .rail-bottom { display: none; }
+  .workspace-shell .nav-rail nav { display: flex; flex: 1; margin: 0; gap: 8px; justify-content: flex-end; }
+  .workspace-shell .nav-rail nav button { width: auto; justify-content: center; padding: 10px; gap: 8px; }
+  .workspace-shell .nav-rail nav .rail-label { display: block; }
+  .nav-rail .nav-indicator { display: none; }
+  .workspace-content { padding-top: 28px; }
+  .breadcrumb { display: none; }
+  .context-controls { width: 100%; margin: 0; }
+  .commit-list-heading { flex-direction: column; gap: 12px; }
+  .commit-search { width: 100%; }
+}
+@media (max-width: 700px) {
+  .workspace-shell .nav-rail { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+  .workspace-shell .nav-rail nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .workspace-shell .nav-rail nav button { flex-direction: column; gap: 5px; font-size: 13px; padding: 10px 4px; }
+  .workspace-topbar { padding: 16px; }
+  .context-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .snapshot-picker, .tenant-switcher { font-size: 12px; }
+  .snapshot-picker select, .tenant-switcher select { width: 100%; font-size: 14px; }
+  .workspace-content { padding: 24px 16px 40px; }
+  .repository-import { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .repository-import > button { width: 100%; }
+  .board-nav { flex-wrap: wrap; overflow: visible; }
+  .board-nav button { flex: 1 0 auto; font-size: 14px; padding: 12px; }
+  .board-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-stats > div { padding: 16px; }
+  .board-stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .board-stats > div:nth-child(2n) { border-right: 0; }
+  .file-workspace { grid-template-columns: minmax(0, 1fr); }
+  .implementation-intro { padding: 22px 18px; }
+  .overview-quick-read ul { grid-template-columns: minmax(0, 1fr); }
+  .observation-group ul { grid-template-columns: minmax(0, 1fr); }
+  .file-workspace.has-selection .tree-panel { display: none; }
+  .file-workspace:not(.has-selection) .file-detail-region { display: none; }
+  .tree-panel { max-height: 60vh; position: static; }
+  .issue-board, .feature-cards { grid-template-columns: minmax(0, 1fr); }
+  .commit-timeline > button > .commit-open-label { display: none; }
+  .analysis-details dl > div { grid-template-columns: 1fr; gap: 3px; }
+  .board-actions { gap: 8px 16px; }
+  .composer { flex-direction: column; align-items: stretch; gap: 12px; }
+  .composer .ask-button { align-self: stretch; }
+  .query-workspace { padding: 18px 16px 0; }
+  .result-tabs { flex-wrap: wrap; overflow: visible; }
+  .result-tabs > button { flex: 1 0 auto; }
+  .panel { padding: 20px 16px; }
+}
+@media (max-width: 380px) {
+  .context-controls { grid-template-columns: minmax(0, 1fr); }
+  .tenant-switcher select { width: 100%; }
+  .workspace-shell .nav-rail nav button { font-size: 12px; }
+}
+@media (forced-colors: active) {
+  .board-nav button[aria-selected="true"], .nav-rail nav button[aria-current], .result-tabs button[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -4px; }
+}
